@@ -168,9 +168,9 @@ Top speed is the same on both (about 510k eRPM unloaded). Flight benchmarks agai
 
 ## Project Status
 
-> **NexusFlight is pre-beta. It flies one board, with every feature of that board's build working.**
+> **NexusFlight is pre-beta. It has flown on four boards; on the Air65 II the full stack flies with every feature of that board's build working.**
 >
-> Every NexusFlight and CoreDrive target compiles and passes its host test suite, and every image is started in our boot simulator before it goes near a board. **The BETAFPV Air65 II Championship Edition flies on NexusFlight**, with every feature of its build reported operational by our pilot. The other boards are being brought up separately and none of them has flown yet. Until a board is listed as flight-proven, treat its firmware as experimental: keep a backup of the stock firmware, and do not fly it.
+> Every NexusFlight and CoreDrive target compiles and passes its host test suite, and every image is started in our boot simulator before it goes near a board. **The BETAFPV Air65 II Championship Edition flies on NexusFlight**, with every feature of its build reported operational by our pilot. A Matek F411, a T-Motor F411 and a T-Motor F7 have also flown on NexusFlight. The other boards are being brought up separately and have not flown yet. Until a board is listed as flight-proven, treat its firmware as experimental: keep a backup of the stock firmware, and do not fly it.
 
 | Piece | Version | State |
 |-------|---------|-------|
@@ -394,52 +394,26 @@ Because the FC and ESC firmware are designed together:
 
 ## Downloads
 
-> **Before you flash:** these are pre-beta builds. NexusFlight has flown on exactly one board model, the Air65 II. Back up your stock firmware first, flash with props off, and keep a way into the bootloader (the BOOT button or pads). See [Flashing Safety](#flashing-safety).
+> **Pre-beta:** NexusGround is open to download. NexusFlight and CoreDrive firmware go to beta testers on request: ask through [nexusflight.automatanexus.com](https://nexusflight.automatanexus.com/#downloads) and tell us which board you fly. NexusFlight has flown on four boards so far: the BETAFPV Air65 II Championship Edition (full stack, CoreDrive on all four ESCs), a Matek F411, a T-Motor F411 and a T-Motor F7.
 
-### Latest: NexusGround 0.5.0, NexusFlight 0.4.0, CoreDrive-8051 0.4.0 (2026-11-26)
+### Latest: NexusGround 0.5.0 (2026-11-26)
 
-The builds running on our BETAFPV Air65 II Championship Edition. Each release has a `SHA256SUMS` file; check your downloads with `sha256sum -c SHA256SUMS --ignore-missing`.
+Each release has a `SHA256SUMS` file; check your downloads with `sha256sum -c SHA256SUMS --ignore-missing`.
 
 | Release | Download | For | SHA-256 |
 |---------|----------|-----|---------|
 | **NexusGround 0.5.0** (build 32d4ff4) | [NexusGround_0.5.0_x64_portable.exe](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/nexusground-v0.5.0/NexusGround_0.5.0_x64_portable.exe) | Windows 10/11 x64, portable (needs WebView2, included in Windows 10/11) | `58dedb2b...1d91443` |
-| **NexusFlight firmware 0.4.0** (build 918f0d0) | [nexusflight-betafpv_g473_v2.bin](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/nexusflight-v0.4.0/nexusflight-betafpv_g473_v2.bin) | BETAFPV Matrix 1S 5IN1 II (Air65 II) only | `4e526841...5e9547c` |
-| **CoreDrive-8051 0.4.0** (build c333237) | [coredrive-8051_A_X_05_96_v0.4.0.hex](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/coredrive-8051-v0.4.0/coredrive-8051_A_X_05_96_v0.4.0.hex) | EFM8BB51 ESCs, layout A_X_05 (the Air65 II's onboard ESCs) | `5a4b93fe...c9475e05` |
 
-- **NexusGround 0.5.0** is the redesign shown [below](#nexusground-configurator). Windows only in this release; Linux and macOS builds are not published yet. Its internal version string still says 0.4.3.
-- **NexusFlight 0.4.0** reports NXFC 0.3.3 over MSP; 0.4.0 is build 918f0d0. Flash it with the battery out over the ROM DFU bootloader at 0x08000000 (NexusGround reboots the FC into DFU, no button needed); full steps in the [release notes](https://github.com/AutomataNexus/NexusFlight-Suite/releases/tag/nexusflight-v0.4.0). **Other boards were not built or flown at this commit**, so 0.4.0 has no images for them.
-- **CoreDrive-8051 0.4.0** is flashed from NexusGround's ESC page through the flight controller: battery in, props off, one ESC at a time, each ESC backed up first.
+- **NexusGround 0.5.0** is the redesign shown [below](#nexusground-configurator). Windows only in this release; Linux users can use 0.4.2 from the [releases page](https://github.com/AutomataNexus/NexusFlight-Suite/releases). Its internal version string still says 0.4.3.
 
-### Older releases
+### Firmware: by request
 
-#### NexusGround (Configurator) v0.4.3
+| Firmware | Status |
+|----------|--------|
+| **NexusFlight** (flight controller) | Beta testers, on request |
+| **CoreDrive** (ESC) | Beta testers, on request |
 
-The desktop app for configuring your flight controller and ESCs: PID tuning, FOC tuning, rates, receiver setup, OSD, VTX, blackbox, firmware flashing, auto-tune, live debug telemetry, and more. **Ships with all 29 released board firmware images built in.** The redesign is in 0.5.0 above.
-
-| Platform | Download | Size |
-|----------|----------|------|
-| **Windows 10/11** (x64) | [NexusGround_0.4.3_x64-setup.exe](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/nexusground-v0.4.3/NexusGround_0.4.3_x64-setup.exe) | ~20 MB |
-| **Linux** (.deb, Ubuntu/Debian) | [NexusGround_0.4.3_amd64.deb](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/nexusground-v0.4.3/NexusGround_0.4.3_amd64.deb) | ~23 MB |
-| **Linux** (.rpm, Fedora/RHEL) | [NexusGround-0.4.3-1.x86_64.rpm](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/nexusground-v0.4.3/NexusGround-0.4.3-1.x86_64.rpm) | ~23 MB |
-| **Linux** (.AppImage, universal) | [NexusGround_0.4.3_amd64.AppImage](https://github.com/AutomataNexus/NexusFlight-Suite/releases/download/nexusground-v0.4.3/NexusGround_0.4.3_amd64.AppImage) | ~93 MB |
-
-> **Note:** macOS builds are coming soon. For now, macOS users can build from source. See [Building from Source](docs/BUILDING.md).
-
-#### NexusFlight Firmware v0.3.3
-
-One firmware image per board, built with that board's pin map. Flash through NexusGround's built-in flasher (it already includes them), or download individually from the [v0.3.3 release](https://github.com/AutomataNexus/NexusFlight-Suite/releases/tag/nexusflight-v0.3.3).
-
-| MCU Family | Boards in v0.3.3 |
-|-------------|-----|
-| **STM32F405** (10) | SpeedyBee F405 V4, V3, Mini, AIO and Wing; Happymodel SuperF405 and CrazyBee F405; Flywoo F405S AIO; GEPRC F405; Matek F405 Wing V2 |
-| **STM32F411** (5) | BETAFPV F411, HDZero AIO5, Happymodel CrazyBee F4 DX, T-Motor F411, GEPRC Taker F411 |
-| **STM32F722** (2) | Flywoo F722 Pro V2, GEPRC F722 AIO |
-| **STM32G473** (5) | Happymodel CrazyBee G473, BETAFPV G473 (first revision), GEPRC Taker G473 AIO, HDZero Gamma 45A, HDZero AIO15 |
-| **STM32H743** (7) | HDZero Halo, GEPRC Taker H743, Sequre H7 V1 and V2, Matek H743, T-Motor Pacer H743, iFlight Blitz H7 Pro |
-
-> **G473 boards on v0.3.3:** bringing up the Air65 II found bugs in the STM32G473 target that each stop it on real hardware, including DShot output that never reaches the motors (wrong DMA request), missing ADC clock and boost mode, and flash erase on the wrong pages. **Do not use the v0.3.3 G473 images**; the fixes are in NexusFlight 0.4.0, which is published for the Air65 II only.
-
-> **BETAFPV Air65 II / Air75 II owners:** the `betafpv_g473` image in v0.3.3 is for the **first** BETAFPV G473 board revision and uses different pins. **Do not flash it to a Matrix 1S 5IN1 II.** That board gets its own target, `betafpv_g473_v2`, published in NexusFlight 0.4.0 above.
+What changed since February: [CHANGELOG](docs/CHANGELOG.md).
 
 ### NexusCore (Library)
 
@@ -576,7 +550,7 @@ Recommended for every first flash: **props off**, save the stock CLI `dump` and 
 
 ## Supported Hardware
 
-NexusFlight v0.3.3 builds for **29 flight controller boards** across 5 STM32 families. The BETAFPV Air65 II Championship Edition board is the 30th target, in development builds, and the **only board that has flown**; the others are being brought up separately (see [above](#-currently-developing-betafpv-air65-ii-championship-edition)). **No board is marked flight-proven yet.**
+NexusFlight v0.3.3 builds for **29 flight controller boards** across 5 STM32 families. The BETAFPV Air65 II Championship Edition board is the 30th target, in development builds. Four boards have flown: the Air65 II (full stack), a Matek F411, a T-Motor F411 and a T-Motor F7; the others are being brought up separately (see [above](#-currently-developing-betafpv-air65-ii-championship-edition)). **No board is marked flight-proven yet.**
 
 | MCU Family | Clock | Boards | Status |
 |------------|-------|--------|--------|

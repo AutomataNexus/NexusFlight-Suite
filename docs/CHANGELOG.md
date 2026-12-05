@@ -2,6 +2,73 @@
 
 All notable changes to NexusFlight Suite will be documented in this file.
 
+## Development builds, 2026-11-22 to 2026-12-05 (pre-beta)
+
+NexusFlight is pre-beta. NexusGround is open to download; NexusFlight and CoreDrive firmware go to beta testers on request. Each item says how far it was tested. Items already listed in the 2026-11-26 release below are not repeated.
+
+### 2026-12-05
+- **Boards flown: four.** The BETAFPV Air65 II Championship Edition (full stack: NexusFlight with CoreDrive-8051 on all four ESCs), a Matek F411, a T-Motor F411 and a T-Motor F7.
+- Firmware downloads moved to beta access on request; NexusGround stays a public download.
+
+### NexusFlight firmware
+**Control stack** (each part on its own switch mode: Kalman filter 62, ADRC 63, Nexus stack 64, NexusTune 65; read while disarmed and kept for the flight)
+- **ADRC on the measured plant:** motor lag and loop delay inside the observer, a reference model in place of the stick feedforward, plant gain scaled with the loaded cell voltage, a lower gain at chopped throttle once airborne, and a model of the rotors' yaw reaction. Flown on the Air65 II.
+- **Kalman gyro filter, model mode:** the prediction carries the motor command through the measured lag and a disturbance state learned from the innovation. Two further adaptation modes besides the original. Flown.
+- **Attitude estimate:** learns the gyro bias; accelerometer gate taken from a 5 Hz average so blade-pass vibration no longer rejects it; counts the time of gyro samples the loop lost.
+- **System identification:** a small PRBS excitation on the roll and pitch setpoints, only in a real hover (gated on throttle, sticks and airborne time), logged for the tuner.
+
+**Tuning**
+- **Osprey v1**, the first trained NexusTune model for the Nexus stack (8,608 bytes, on the flight controller). It recommends; suggestions are reviewed and applied on the ground in NexusGround. Flying in recommend mode.
+- Vireo remains the PID tuner, unchanged. Learned gains are applied only when accepted in NexusGround, and the OSD shows `TUNE OK` until they are saved.
+
+**Filtering**
+- **RPM filter:** motor harmonics above the loop's Nyquist frequency folded back to where they alias (`rpm_filter_fold`); adaptive notch depth and width, per-motor weights and predicted motor frequency (all off by default). The 12 notches share one coefficient set across the three axes: less CPU, flight bit-identical.
+- **Diagonal cut:** a peaking cut for a frame wobble band (`diag_cut_hz`, `_q`, `_db`, `_axis`), flown at 48 Hz.
+- Gyro loop timed from the BMI270's data-ready line (`gyro_data_ready`), the gyro's own lowpass selectable (`gyro_hardware_lpf`), first D-term lowpass optionally second-order Butterworth.
+
+**Motors and ESCs**
+- **Virtual KV:** fly higher-KV motors like lower-KV ones on an AUX switch, with an OSD readout (`KV 75%`).
+- **Extended DShot telemetry (EDT)** requested from the ESCs while disarmed, never delaying arming. CoreDrive's cumulative ESC counters (demag power cuts, zero-cross timeouts, late commutations, desyncs, start stalls, temperature, settings checksum) are decoded and logged.
+- DShot telemetry decoder fits each ESC's bit clock and rescues frames only when they agree with the motor's speed.
+- Motor test covers the full range like Betaflight (disarmed only, 5 s timeout), cancelled when ESC passthrough starts.
+
+**Blackbox**
+- Logging at 1.6 kHz, on by default. Log formats 1 to 3 (extension records, AUX switch positions, per-motor ESC columns) and log version 10 with 24-field ESC records.
+- Burst logging from the CLI or a switch; quick erase of only the blocks a log uses, checked blank afterwards; a failed page program drops queued frames instead of writing past the gap.
+
+**Boards**
+- GEPRC 2-6S F411 AIO (Betaflight MATEKF411 target), with an MPU-6000 driver. Flown.
+- T-Motor F411 1S AIO with its on-board SX1280 ExpressLRS receiver, speaking ExpressLRS 3.x. Flown.
+
+**Safety and robustness**
+- No runtime limit can reset the flight controller; panic paths are out of the flight loop; stack margin measured and kept.
+- The loop rate is measured; an overrun blocks arming and sheds the tuner for the flight.
+- Gyro calibration detects a turn-and-stop and a stuck or silent sensor.
+- VTX: SmartAudio brought to the configured channel and power at start-up, never powered up in the pits before the pit switch is seen, never retuned while armed.
+
+**Betaflight behaviour**
+- HORIZON matches Betaflight exactly; I-term held at zero on the ground at zero throttle before air mode, as Betaflight.
+- The whole tuning configuration is settable, readable, dumped and diffed from the CLI.
+
+### CoreDrive-8051 (EFM8BB51 ESCs)
+- **Rewritten in Rust**, compiled to the 8051 by our own Rust-to-8051 toolchain: the run loop, interrupt handlers, start-up, commutation steps, hardware init, beeps, flash and scheduler. Hot paths measured against the assembler and kept in whichever is faster. Every image is checked in the ESC simulator before release.
+- A telemetry reply for every DShot frame, with a bounded resend and shorter interrupts-off stretches.
+- **ESC counters** in the extended DShot telemetry, cumulative from power-up: demag power cuts, zero-cross timeouts, late commutations, desyncs, start stalls, settings checksum.
+- **Per-ESC tuning without a reflash:** demag cut, demag advance, demag threshold and timing stored in each ESC's settings page and changed through the flight controller.
+- Staged start-up tones in step with ESC init; a power-up wait for the first DShot frame.
+- All five Bluejay BB51 layouts (A to E) built and compared byte for byte at release.
+
+### NexusGround (development builds)
+- **ESC page:** Bluejay and CoreDrive settings, backup, and HEX flashing over the flight controller's 4-way passthrough, in a bootloader-safe order with readback; recovery of a half-written ESC; per-ESC settings read and written without reflashing.
+- **Blackbox explorer:** flight playback; Osprey breakdown with apply and revert of its suggestions; an ESCs tab with a pack summary, a grade per ESC, events in context, throttle bands, thermal rise and hover ripple; motor-lag and filter identification from burst logs.
+- Control Stack page with the advanced settings, an Advanced (CLI) panel, selectable modes 61 to 65, a Virtual KV card and its OSD element.
+- Gyro temperature in the status strip, a whoop model in the 3D view, new emblem and app icons; one page's error can no longer blank the app.
+
+### Tools
+- **NexusFlight Log Viewer:** opens a log or a flash dump, plots every arm, step response, and an airframe health section (prop and frame vibration from steady flight).
+- ESC benchmark report from a log: telemetry quality, motor response, speed, eRPM smoothness and the CoreDrive counters per ESC.
+- A written ESC tuning procedure: one setting on one ESC per pack, judged against the other ESCs in the same pack.
+
 ## [NexusGround 0.5.0 / NexusFlight 0.4.0 / CoreDrive-8051 0.4.0] - 2026-11-26
 
 Three releases, published together on 2026-11-26. They are the builds running on our BETAFPV Air65 II Championship Edition. Each release carries a `SHA256SUMS` file.
@@ -9,8 +76,8 @@ Three releases, published together on 2026-11-26. They are the builds running on
 | Release | Build | File | SHA-256 |
 |---------|-------|------|---------|
 | [NexusGround 0.5.0](https://github.com/AutomataNexus/NexusFlight-Suite/releases/tag/nexusground-v0.5.0) | 32d4ff4 | `NexusGround_0.5.0_x64_portable.exe` (Windows 10/11, portable, needs WebView2) | `58dedb2b91c1ca63620f869407022e1ed2b6234c755bf51c2eacf78207d91443` |
-| [NexusFlight firmware 0.4.0](https://github.com/AutomataNexus/NexusFlight-Suite/releases/tag/nexusflight-v0.4.0) | 918f0d0 | `nexusflight-betafpv_g473_v2.bin` (Air65 II, Matrix 1S 5IN1 II only) | `4e526841cea8a491d82d6374b7c972e52c5787d21b629495bb0cd5eb75e9547c` |
-| [CoreDrive-8051 0.4.0](https://github.com/AutomataNexus/NexusFlight-Suite/releases/tag/coredrive-8051-v0.4.0) | c333237 | `coredrive-8051_A_X_05_96_v0.4.0.hex` (EFM8BB51, layout A_X_05) | `5a4b93fedc6dc5daf3cb5ae443403b356b3959f6a60b63c0e3a9986bc9475e05` |
+| NexusFlight firmware 0.4.0 (beta testers, on request) | 918f0d0 | `nexusflight-betafpv_g473_v2.bin` (Air65 II, Matrix 1S 5IN1 II only) | `4e526841cea8a491d82d6374b7c972e52c5787d21b629495bb0cd5eb75e9547c` |
+| CoreDrive-8051 0.4.0 (beta testers, on request) | c333237 | `coredrive-8051_A_X_05_96_v0.4.0.hex` (EFM8BB51, layout A_X_05) | `5a4b93fedc6dc5daf3cb5ae443403b356b3959f6a60b63c0e3a9986bc9475e05` |
 
 - **NexusGround 0.5.0** is the redesign, released for the first time. Windows only; Linux and macOS builds of 0.5.0 are not published yet. Its internal version string still says 0.4.3.
 - **NexusFlight 0.4.0** is for the BETAFPV Matrix 1S 5IN1 II (`betafpv_g473_v2`) only. It reports NXFC 0.3.3 over MSP; 0.4.0 is build 918f0d0. Flash it over the ROM DFU bootloader at 0x08000000 with the battery out. Other boards were not built or flown at this commit, so no images for them are in this release.
@@ -82,6 +149,21 @@ The entries below are the work that went into these builds, kept as written at t
 - First Vireo tuning flight on this build, then a tune from blackbox logs.
 - NexusGround 0.5.0 for Linux and macOS.
 - NexusFlight images for the other supported boards once each has been built and flown at the current commit.
+
+## [NexusGround 0.4.1 to 0.4.3 / NexusFlight 0.3.3] - 2026-02-19
+
+- **NexusFlight 0.3.3:** F411 system clock fixed; DFU flashing fixed; images for all 29 board definitions.
+- **NexusGround 0.4.1 to 0.4.3:** Windows and Linux builds; the firmware flasher brought into the app.
+
+## Between releases, 2026-03 to 2026-10
+
+No public release in this stretch. The work that led to the Air65 II builds:
+- **Simulation before hardware:** a software-in-the-loop quad (SITL) and a boot simulator that runs each firmware image's start-up, bootloader jump and flash access on a modelled MCU. Every image since has to pass it.
+- **NexusTune:** the Vireo in-flight tuner trained in SITL against the flight core, with a supervisor that reverts to the pilot's tune on risk.
+- **CoreDrive on 8-bit ESCs:** study of the Bluejay ESC interface and the EFM8 parts, and the start of our own Rust-to-8051 toolchain.
+- **Test boards:** stock Betaflight and Bluejay backups and logs taken from the boards we fly, as the reference for porting.
+- **NexusGround redesign** begun: new layout, light and dark themes, grouped navigation.
+- Flight core host test suite grown toward the 1500+ tests it has today.
 
 ## [0.2.0 / 0.3.2] — 2026-02-18
 
